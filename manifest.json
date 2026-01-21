@@ -1,0 +1,24 @@
+{
+  "name": "集市摆摊销售库存管理系统",
+  "short_name": "库存管理",
+  "description": "一款用于集市摆摊的销售库存管理应用，支持条码扫描、产品管理、销售记录和数据分析。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4CAF50",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/npm/@mui/icons-material@5.11.0/icons/inventory_2.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/@mui/icons-material@5.11.0/icons/inventory_2.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

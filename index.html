@@ -1,0 +1,3308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Small Market</title>
+    <!-- 引入JSBarcode库 -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <!-- 引入QuaggaJS库用于条码扫描 -->
+    <script src="https://cdn.jsdelivr.net/npm/quagga/dist/quagga.min.js"></script>
+    <!-- 引入Tesseract.js库用于OCR识别 -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+    <!-- PWA配置 -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4CAF50">
+    <style>
+        /* 现代化CSS重置和基础样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        
+        /* 容器样式优化 */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* 标题样式优化 */
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+        
+        h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        /* 标签页样式优化 */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            overflow: hidden;
+            padding: 3px;
+        }
+        
+        .tab-btn {
+            padding: 12px 25px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+            border-radius: 25px;
+            position: relative;
+        }
+        
+        .tab-btn:hover {
+            color: #4CAF50;
+        }
+        
+        .tab-btn.active {
+            background: #4CAF50;
+            color: white;
+            box-shadow: none;
+        }
+        
+        /* 内容区域样式优化 */
+        .tab-content {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* 子标签页样式 */
+        .sub-tab-content {
+            display: none;
+        }
+        
+        .sub-tab-content.active {
+            display: block;
+        }
+        
+        /* 表单样式优化 */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 15px;
+            transition: all 0.2s ease;
+            background: white;
+            color: #333;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+        }
+        
+        /* 行和列布局优化 */
+        .row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .col {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        /* 按钮样式优化 */
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: none;
+            letter-spacing: 0;
+            position: relative;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+        }
+        
+        .btn:active {
+            opacity: 0.8;
+        }
+        
+        /* 主要按钮样式 */
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #45a049;
+        }
+        
+        /* 次要按钮样式 */
+        .btn-secondary {
+            background: #f1f1f1;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        /* 危险按钮样式 */
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #da190b;
+        }
+        
+        /* 成功按钮样式 */
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #45a049;
+        }
+        
+        /* 条码显示区域样式优化 */
+        .barcode-display {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
+        
+        /* 表格样式优化 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        th {
+            background: #f5f5f5;
+            color: #333;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: none;
+            letter-spacing: 0;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        tr {
+            transition: all 0.2s ease;
+        }
+        
+        tr:hover {
+            background: #f9f9f9;
+        }
+        
+        tr:nth-child(even) {
+            background: #fafafa;
+        }
+        
+        /* 消息提示样式优化 */
+        .message {
+            margin: 15px 0;
+            padding: 12px 15px;
+            border-radius: 4px;
+            font-weight: 600;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        /* 导出按钮区域样式优化 */
+        .export-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        /* 统计卡片样式优化 */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 4px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #ddd;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #4CAF50;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 600;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        
+        /* 条码图片显示区域优化 */
+        #barcode-images {
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        /* 扫描容器样式优化 */
+        #scan-container {
+            width: 100%;
+            max-width: 350px;
+            height: 260px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin: 0 auto;
+        }
+        
+        /* 照片预览区域优化 */
+        #photo-preview {
+            margin-top: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        #photo-preview img {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        /* 购物车样式优化 */
+        #cart-body {
+            background: white;
+        }
+        
+        #total-amount {
+            color: #4CAF50;
+            font-weight: 700;
+        }
+        
+        /* 摄像头样式优化 */
+        #camera {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        /* 响应式设计优化 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+                width: 100%;
+                max-width: 100%;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 15px;
+            }
+            
+            h2 {
+                font-size: 1.3rem;
+            }
+            
+            h3 {
+                font-size: 1.1rem;
+            }
+            
+            .tabs {
+                flex-direction: row;
+                flex-wrap: wrap;
+                border-radius: 25px;
+                padding: 3px;
+                justify-content: flex-start;
+                overflow-x: auto;
+            }
+            
+            .tab-btn {
+                border-radius: 20px;
+                padding: 8px 16px;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+            
+            .row {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .col {
+                min-width: 100%;
+            }
+            
+            /* 优化表格在移动端的显示 */
+            table {
+                font-size: 12px;
+                width: 100%;
+                overflow-x: auto;
+                display: block;
+            }
+            
+            table thead {
+                white-space: nowrap;
+            }
+            
+            table tbody {
+                white-space: nowrap;
+            }
+            
+            th, td {
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+            
+            /* 优化扫描容器 */
+            #scan-container {
+                width: 100%;
+                max-width: 100%;
+                height: auto;
+                aspect-ratio: 4 / 3;
+            }
+            
+            /* 优化按钮尺寸 */
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+            
+            /* 优化输入框尺寸 */
+            .form-group input,
+            .form-group select {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+            
+            /* 优化统计卡片 */
+            .stats {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .stat-card {
+                padding: 15px;
+            }
+            
+            .stat-value {
+                font-size: 28px;
+            }
+            
+            /* 优化导出按钮区域 */
+            .export-buttons {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            
+            /* 优化销售单 */
+            #cart-body {
+                font-size: 12px;
+            }
+            
+            /* 优化总价显示 */
+            #total-amount {
+                font-size: 1.3rem;
+            }
+            
+            /* 优化结算按钮 */
+            .btn-success,
+            .btn-danger {
+                padding: 12px;
+                font-size: 14px;
+            }
+            
+            /* 优化管理后台子标签页 */
+            .sub-tab-content {
+                padding: 15px 0;
+            }
+        }
+        
+        /* 超小屏幕优化 */
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.3rem;
+            }
+            
+            .container {
+                padding: 5px;
+            }
+            
+            .tab-btn {
+                padding: 6px 12px;
+                font-size: 11px;
+            }
+            
+            th, td {
+                padding: 6px 8px;
+                font-size: 11px;
+            }
+            
+            .btn {
+                padding: 8px 16px;
+                font-size: 13px;
+            }
+            
+            .form-group input,
+            .form-group select {
+                padding: 8px 10px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Small Market</h1>
+        
+        <!-- 标签页导航 -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="sales-front">销售前台</button>
+            <button class="tab-btn" data-tab="admin-backend">管理后台</button>
+        </div>
+        
+        <!-- 销售前台标签页 -->
+        <div id="sales-front" class="tab-content active">
+            <h2>销售前台</h2>
+            <div id="sales-front-message" class="message" style="display: none;"></div>
+            
+            <!-- 扫描区域 -->
+            <div style="width: 100%; max-width: 500px; margin: 0 auto;">
+                <!-- 条码识别区域 -->
+                <div class="form-group">
+                    <label>编码识别</label>
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                        <!-- QuaggaJS扫描区域 -->
+                        <div id="scan-container" style="width: 300px; height: 225px; border: 1px solid #ddd; border-radius: 4px; position: relative; overflow: hidden;">
+                            <!-- 初始状态 -->
+                            <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                                <div style="text-align: center; color: #666;">点击"上传图片识别"按钮识别编码</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                        <button type="button" class="btn btn-info" onclick="document.getElementById('upload-file').click()">上传图片识别</button>
+                        <input type="file" id="upload-file" accept="image/*" style="display: none;" onchange="uploadImageForScan()" capture="camera">
+                    </div>
+                    </div>
+                    <div id="scan-result" style="margin-top: 10px; font-weight: bold;"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="front-barcode">手动输入条码</label>
+                    <input type="text" id="front-barcode" required placeholder="扫描或输入产品条码" style="font-size: 16px; padding: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%;">
+                </div>
+                
+                <div class="form-group">
+                    <label for="front-quantity">数量</label>
+                    <input type="number" id="front-quantity" min="1" value="1" required style="font-size: 16px; padding: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%;">
+                </div>
+                
+                <button type="button" class="btn btn-primary" onclick="addToCart()" style="width: 100%; padding: 12px; font-size: 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">添加到购物车</button>
+                
+                <!-- 购物车 -->
+                <div style="margin-top: 20px; border: 1px solid #ddd; border-radius: 4px; padding: 15px; width: 100%; overflow-x: auto;">
+                    <h3>购物车</h3>
+                    <table style="width: 100%; margin-bottom: 15px; border-collapse: collapse; min-width: 500px;">
+                        <thead>
+                            <tr style="background-color: #f5f5f5;">
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd; font-size: 12px;">产品</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd; font-size: 12px;">数量</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd; font-size: 12px;">单价</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd; font-size: 12px;">小计</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd; font-size: 12px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cart-body">
+                            <!-- 购物车数据将通过JavaScript动态添加 -->
+                        </tbody>
+                    </table>
+                    
+                    <!-- 总价显示 -->
+                    <div style="text-align: right; font-size: 18px; font-weight: bold; margin-bottom: 15px;">
+                        总计: ¥<span id="total-amount">0.00</span>
+                    </div>
+                    
+                    <!-- 结算按钮 -->
+                    <div style="display: flex; gap: 10px; width: 100%;">
+                        <button type="button" class="btn btn-danger" onclick="clearCart()" style="flex: 1; padding: 10px; font-size: 14px; background-color: #f44336; color: white; border: none; border-radius: 4px; cursor: pointer;">清空</button>
+                        <button type="button" class="btn btn-success" onclick="checkout()" style="flex: 2; padding: 10px; font-size: 14px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">结算</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 管理后台标签页 -->
+        <div id="admin-backend" class="tab-content">
+            <h2>管理后台</h2>
+            
+            <!-- 管理后台子标签页 -->
+            <div class="tabs" style="margin-bottom: 15px; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap;">
+                <button class="tab-btn active" data-subtab="products">产品管理</button>
+                <button class="tab-btn" data-subtab="products-list">产品列表</button>
+                <button class="tab-btn" data-subtab="discount-settings">折扣设置</button>
+                <button class="tab-btn" data-subtab="sales-records">销售记录</button>
+                <button class="tab-btn" data-subtab="sales-reports">销售分析</button>
+                <button class="tab-btn" data-subtab="data-export">数据导出</button>
+                <button class="tab-btn" data-subtab="password-settings">密码设置</button>
+            </div>
+            
+            <!-- 产品管理子标签页 -->
+            <div id="products" class="sub-tab-content active">
+                <h3>产品管理</h3>
+            <div id="product-message" class="message" style="display: none;"></div>
+            
+            <form id="product-form">
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="product-name">产品名称</label>
+                            <input type="text" id="product-name" required>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="product-category">分类</label>
+                            <input type="text" id="product-category">
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="product-market">集市名称 <span style="color: red;">*</span></label>
+                            <input type="text" id="product-market" placeholder="例如： downtown-market" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="product-cost">成本 (元)</label>
+                            <input type="number" id="product-cost" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="product-price">售价 (元)</label>
+                            <input type="number" id="product-price" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="product-quantity">库存数量</label>
+                            <input type="number" id="product-quantity" min="1" value="1" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 产品照片上传功能 -->
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label>产品照片</label>
+                            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                <!-- 隐藏的文件上传输入 -->
+                                <input type="file" id="product-photo-input" accept="image/*" style="display: none;" multiple onchange="handleProductPhotoUpload(event)" capture="camera">
+                                <!-- 按钮组 -->
+                                <div style="display: flex; gap: 10px;">
+                                    <button type="button" class="btn btn-primary" onclick="document.getElementById('product-photo-input').click()">
+                                        选择照片
+                                    </button>
+                                    <button type="button" class="btn btn-danger" onclick="clearProductPhotos()">
+                                        清空照片
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="photo-preview" style="margin-top: 10px;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col">
+                        <button type="button" class="btn btn-secondary" onclick="generateBarcode()">生成条形码</button>
+                    </div>
+
+                    <div class="col">
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">添加产品</button>
+                    </div>
+                </div>
+            </form>
+            
+            <div class="barcode-display" id="barcode-display">点击"生成产品编号"按钮生成产品编号</div>
+            <!-- 条码图片显示区域 -->
+            <div id="barcode-images" style="margin: 20px 0; display: flex; flex-wrap: wrap; gap: 10px;"></div>
+        </div>
+        
+        <!-- 产品列表子标签页 -->
+        <div id="products-list" class="sub-tab-content">
+            <h3>产品列表</h3>
+            <div id="product-list-message" class="message" style="display: none;"></div>
+            <div style="margin-bottom: 15px;">
+                <button type="button" class="btn btn-danger" onclick="clearAllProducts()">一键清除所有产品</button>
+                <button type="button" class="btn btn-primary" onclick="showRecycleBin()" style="margin-left: 10px;">查看回收站</button>
+            </div>
+            <table id="products-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>编码</th>
+                        <th>成本</th>
+                        <th>售价</th>
+                        <th>库存</th>
+                        <th>分类</th>
+                        <th>集市名称</th>
+                        <th>照片</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="products-body">
+                    <!-- 产品数据将通过JavaScript动态添加 -->
+                </tbody>
+            </table>
+            
+            <!-- 回收站模态框 -->
+            <div id="recycle-bin-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5);">
+                <div style="background-color: #fefefe; margin: 5% auto; padding: 20px; border: 1px solid #888; width: 90%; max-width: 800px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #eee;">
+                        <h3 style="margin: 0; color: #333; font-size: 20px;">产品回收站</h3>
+                        <button type="button" onclick="closeRecycleBin()" style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid #f44336; background: #fff; color: #f44336; font-size: 24px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease;">&times;</button>
+                    </div>
+                    <div id="recycle-bin-content"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 折扣设置子标签页 -->
+        <div id="discount-settings" class="sub-tab-content">
+            <h3>折扣设置</h3>
+            <div id="discount-message" class="message" style="display: none;"></div>
+            
+            <!-- 添加折扣规则表单 -->
+            <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px;">
+                <h4 style="margin-bottom: 15px;">添加折扣规则</h4>
+                <form id="discount-form">
+                    <div class="row">
+                        <div class="col">
+                            <div class="form-group">
+                                <label for="discount-quantity">购买数量</label>
+                                <input type="number" id="discount-quantity" min="1" required>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="form-group">
+                                <label for="discount-rate">折扣率 (%)</label>
+                                <input type="number" id="discount-rate" min="1" max="100" step="0.1" required>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="form-group">
+                                <label for="discount-desc">活动描述</label>
+                                <input type="text" id="discount-desc" required>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 15px;">添加折扣规则</button>
+                </form>
+            </div>
+            
+            <!-- 折扣规则列表 -->
+            <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                <h4 style="margin-bottom: 15px;">折扣规则列表</h4>
+                <table id="discounts-table" style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background-color: #f5f5f5;">
+                            <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">ID</th>
+                            <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">购买数量</th>
+                            <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">折扣率 (%)</th>
+                            <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">活动描述</th>
+                            <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">创建时间</th>
+                            <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="discounts-body">
+                        <!-- 折扣规则数据将通过JavaScript动态添加 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- 销售记录子标签页 -->
+        <div id="sales-records" class="sub-tab-content">
+            <h2>销售记录</h2>
+            <div id="sale-message" class="message" style="display: none;"></div>
+            
+            <form id="sale-form">
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="sale-barcode">产品条码</label>
+                            <input type="text" id="sale-barcode" required placeholder="扫描或输入产品条码">
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="sale-quantity">销售数量</label>
+                            <input type="number" id="sale-quantity" min="1" value="1" required>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="market-name">集市名称</label>
+                            <input type="text" id="market-name" placeholder="例如： downtown-market">
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">扫描并销售</button>
+            </form>
+            
+            <div id="sale-info" style="margin-top: 20px;"></div>
+            
+            <h3>销售记录列表</h3>
+            
+            <!-- 销售记录筛选表单 -->
+            <div style="margin-bottom: 15px; background: #f9f9f9; padding: 15px; border-radius: 8px;">
+                <h4 style="margin-bottom: 10px;">筛选条件</h4>
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="filter-product-name">产品名称</label>
+                            <input type="text" id="filter-product-name" placeholder="输入产品名称进行筛选">
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="filter-market-name">集市名称</label>
+                            <input type="text" id="filter-market-name" placeholder="输入集市名称进行筛选">
+                        </div>
+                    </div>
+                    <div class="col" style="display: flex; align-items: flex-end;">
+                        <button type="button" class="btn btn-primary" onclick="filterSalesRecords()" style="width: 100%;">筛选</button>
+                    </div>
+                    <div class="col" style="display: flex; align-items: flex-end;">
+                        <button type="button" class="btn btn-secondary" onclick="clearSalesFilters()" style="width: 100%;">清空筛选</button>
+                    </div>
+                </div>
+            </div>
+            
+            <table id="sales-table" style="margin-top: 20px;">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>产品名称</th>
+                        <th>条码</th>
+                        <th>数量</th>
+                        <th>总金额</th>
+                        <th>利润</th>
+                        <th>集市名称</th>
+                        <th>销售时间</th>
+                    </tr>
+                </thead>
+                <tbody id="sales-body">
+                    <!-- 销售记录将通过JavaScript动态添加 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 销售分析子标签页 -->
+        <div id="sales-reports" class="sub-tab-content">
+            <h2>销售分析</h2>
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="total-products">0</div>
+                    <div class="stat-label">总产品数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="total-sales">0</div>
+                    <div class="stat-label">总销售笔数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="total-revenue">¥0.00</div>
+                    <div class="stat-label">总收入</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="total-profit">¥0.00</div>
+                    <div class="stat-label">总利润</div>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
+                <h3>销售报表</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" onclick="showSalesRecycleBin()" style="margin-left: auto;">查看销售回收站</button>
+                    <button class="btn btn-danger" onclick="clearSalesData()" style="margin-left: 10px;">一键清空销售数据</button>
+                </div>
+            </div>
+            <table id="reports-table">
+                <thead>
+                    <tr>
+                        <th>产品名称</th>
+                        <th>条码</th>
+                        <th>销售数量</th>
+                        <th>总收入</th>
+                        <th>总利润</th>
+                        <th>集市名称</th>
+                    </tr>
+                </thead>
+                <tbody id="reports-body">
+                    <!-- 报表数据将通过JavaScript动态添加 -->
+                </tbody>
+            </table>
+            
+            <!-- 销售数据回收站模态框 -->
+            <div id="sales-recycle-bin-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5);">
+                <div style="background-color: #fefefe; margin: 5% auto; padding: 20px; border: 1px solid #888; width: 90%; max-width: 800px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #eee;">
+                        <h3 style="margin: 0; color: #333; font-size: 20px;">销售数据回收站</h3>
+                        <button type="button" onclick="closeSalesRecycleBin()" style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid #f44336; background: #fff; color: #f44336; font-size: 24px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease;">&times;</button>
+                    </div>
+                    <div id="sales-recycle-bin-content"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 数据导出子标签页 -->
+        <div id="data-export" class="sub-tab-content">
+            <h2>数据导出</h2>
+            <p style="text-align: center; margin: 20px 0;">选择要导出的数据类型：</p>
+            
+            <div class="export-buttons">
+                <button class="btn btn-secondary" onclick="exportProducts()">导出产品数据</button>
+                <button class="btn btn-secondary" onclick="exportSales()">导出销售数据</button>
+                <button class="btn btn-secondary" onclick="exportReport()">导出销售报表</button>
+            </div>
+        </div>
+        
+        <!-- 密码设置子标签页 -->
+        <div id="password-settings" class="sub-tab-content">
+            <h2>密码设置</h2>
+            <div id="password-message" class="message" style="display: none;"></div>
+            
+            <div style="max-width: 400px; margin: 0 auto;">
+                <div class="form-group">
+                    <label for="current-password">当前密码</label>
+                    <input type="password" id="current-password" placeholder="请输入当前4位数字密码" maxlength="4" pattern="[0-9]{4}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="new-password">新密码</label>
+                    <input type="password" id="new-password" placeholder="请输入新4位数字密码" maxlength="4" pattern="[0-9]{4}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirm-password">确认新密码</label>
+                    <input type="password" id="confirm-password" placeholder="请再次输入新4位数字密码" maxlength="4" pattern="[0-9]{4}" required>
+                </div>
+                
+                <button type="button" class="btn btn-primary" onclick="changePassword()" style="width: 100%; margin-top: 20px;">修改密码</button>
+                
+                <div style="margin-top: 20px; padding: 15px; background: #f0f0f0; border-radius: 4px;">
+                    <h4 style="margin-bottom: 10px;">密码说明：</h4>
+                    <ul style="margin: 0; padding-left: 20px;">
+                        <li>密码必须为4位数字</li>
+                        <li>初始密码为：0000</li>
+                        <li>请妥善保管您的密码</li>
+                        <li>如果忘记密码，需要清除浏览器缓存数据</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 注册Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(registration => {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }
+        
+        // 初始化数据存储
+        if (!localStorage.getItem('products')) {
+            localStorage.setItem('products', JSON.stringify([]));
+        }
+        if (!localStorage.getItem('sales')) {
+            localStorage.setItem('sales', JSON.stringify([]));
+        }
+        // 初始化密码，默认密码为0000
+        if (!localStorage.getItem('adminPassword')) {
+            localStorage.setItem('adminPassword', '0000');
+        }
+        
+        // 更新销售记录列表，支持筛选
+        function updateSalesRecords(filters = {}) {
+            const sales = JSON.parse(localStorage.getItem('sales'));
+            const tbody = document.getElementById('sales-body');
+            
+            tbody.innerHTML = '';
+            
+            // 按销售时间倒序排序
+            let filteredSales = sales.sort((a, b) => new Date(b.saleTime) - new Date(a.saleTime));
+            
+            // 应用筛选条件
+            if (filters.productName) {
+                const productName = filters.productName.toLowerCase();
+                filteredSales = filteredSales.filter(sale => sale.productName.toLowerCase().includes(productName));
+            }
+            
+            if (filters.marketName) {
+                const marketName = filters.marketName.toLowerCase();
+                filteredSales = filteredSales.filter(sale => sale.marketName.toLowerCase().includes(marketName));
+            }
+            
+            filteredSales.forEach(sale => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${sale.id}</td>
+                    <td>${sale.productName}</td>
+                    <td>${sale.barcode}</td>
+                    <td>${sale.quantity}</td>
+                    <td>¥${sale.totalAmount.toFixed(2)}</td>
+                    <td>¥${sale.profit.toFixed(2)}</td>
+                    <td>${sale.marketName}</td>
+                    <td>${new Date(sale.saleTime).toLocaleString()}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // 筛选销售记录
+        function filterSalesRecords() {
+            const productName = document.getElementById('filter-product-name').value;
+            const marketName = document.getElementById('filter-market-name').value;
+            
+            updateSalesRecords({
+                productName,
+                marketName
+            });
+        }
+        
+        // 清空销售记录筛选条件
+        function clearSalesFilters() {
+            document.getElementById('filter-product-name').value = '';
+            document.getElementById('filter-market-name').value = '';
+            updateSalesRecords();
+        }
+        
+        // 销售数据回收站功能
+        
+        // 显示销售数据回收站
+        function showSalesRecycleBin() {
+            const recycleBin = JSON.parse(localStorage.getItem('salesRecycleBin')) || [];
+            const modal = document.getElementById('sales-recycle-bin-modal');
+            const content = document.getElementById('sales-recycle-bin-content');
+            
+            if (recycleBin.length === 0) {
+                content.innerHTML = '<p>销售数据回收站为空</p>';
+            } else {
+                let html = '<div style="margin-bottom: 20px;">';
+                html += '<button type="button" class="btn btn-danger" onclick="clearSalesRecycleBin()">清空销售回收站</button>';
+                html += '</div>';
+                
+                recycleBin.forEach(item => {
+                    html += `<div style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 15px;">`;
+                    html += `<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">`;
+                    html += `<h4 style="margin: 0;">清空时间: ${new Date(item.clearTime).toLocaleString()}</h4>`;
+                    html += `<div style="display: flex; gap: 10px;">`;
+                    html += `<button type="button" class="btn btn-success" onclick="restoreSalesData(${item.id})">恢复数据</button>`;
+                    html += `<button type="button" class="btn btn-danger" onclick="permanentlyDeleteSalesData(${item.id})">永久删除</button>`;
+                    html += `</div>`;
+                    html += `</div>`;
+                    html += `<div style="margin-bottom: 10px;">`;
+                    html += `<p>销售笔数: ${item.stats.totalSales}</p>`;
+                    html += `<p>总收入: ¥${item.stats.totalRevenue.toFixed(2)}</p>`;
+                    html += `<p>总利润: ¥${item.stats.totalProfit.toFixed(2)}</p>`;
+                    html += `</div>`;
+                    html += `<div style="font-size: 12px; color: #666;">`;
+                    html += `<p>包含 ${item.sales.length} 条销售记录</p>`;
+                    html += `</div>`;
+                    html += `</div>`;
+                });
+                
+                content.innerHTML = html;
+            }
+            
+            // 显示模态框
+            modal.style.display = 'block';
+        }
+        
+        // 关闭销售数据回收站
+        function closeSalesRecycleBin() {
+            const modal = document.getElementById('sales-recycle-bin-modal');
+            modal.style.display = 'none';
+        }
+        
+        // 恢复销售数据
+        function restoreSalesData(recycleId) {
+            const recycleBin = JSON.parse(localStorage.getItem('salesRecycleBin')) || [];
+            const recycleItem = recycleBin.find(item => item.id === recycleId);
+            
+            if (!recycleItem) {
+                return;
+            }
+            
+            if (confirm('确定要恢复这些销售数据吗？恢复后会将当前销售数据与恢复的数据合并。')) {
+                // 获取当前销售数据
+                const currentSales = JSON.parse(localStorage.getItem('sales')) || [];
+                
+                // 合并数据
+                const mergedSales = [...currentSales, ...recycleItem.sales];
+                
+                // 保存合并后的数据
+                localStorage.setItem('sales', JSON.stringify(mergedSales));
+                
+                // 从回收站移除
+                const updatedRecycleBin = recycleBin.filter(item => item.id !== recycleId);
+                localStorage.setItem('salesRecycleBin', JSON.stringify(updatedRecycleBin));
+                
+                // 更新显示
+                updateReports();
+                updateSalesRecords();
+                
+                // 重新显示回收站
+                showSalesRecycleBin();
+                
+                // 显示成功消息
+                showMessage('sale-message', '销售数据已恢复', 'success');
+            }
+        }
+        
+        // 永久删除销售数据
+        function permanentlyDeleteSalesData(recycleId) {
+            if (confirm('确定要永久删除这些销售数据吗？此操作不可恢复。')) {
+                let recycleBin = JSON.parse(localStorage.getItem('salesRecycleBin')) || [];
+                recycleBin = recycleBin.filter(item => item.id !== recycleId);
+                localStorage.setItem('salesRecycleBin', JSON.stringify(recycleBin));
+                showSalesRecycleBin();
+                showMessage('sale-message', '销售数据已永久删除', 'success');
+            }
+        }
+        
+        // 清空销售回收站
+        function clearSalesRecycleBin() {
+            if (confirm('确定要清空销售回收站吗？此操作不可恢复。')) {
+                localStorage.setItem('salesRecycleBin', JSON.stringify([]));
+                showSalesRecycleBin();
+                showMessage('sale-message', '销售回收站已清空', 'success');
+            }
+        }
+        
+        // 检查是否已登录
+        let isLoggedIn = false;
+        
+        // 密码验证函数
+        function verifyPassword() {
+            const password = prompt('请输入管理后台密码（4位数字）：');
+            if (password === localStorage.getItem('adminPassword')) {
+                isLoggedIn = true;
+                return true;
+            } else {
+                alert('密码错误，请重新输入！');
+                return false;
+            }
+        }
+        
+        // 标签页切换
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // 检查是否是管理后台的子标签页按钮
+                const subtab = btn.getAttribute('data-subtab');
+                if (subtab) {
+                    // 管理后台子标签页切换，需要先验证密码
+                    if (!isLoggedIn && !verifyPassword()) {
+                        return;
+                    }
+                    
+                    document.querySelectorAll('[data-subtab]').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.sub-tab-content').forEach(content => content.classList.remove('active'));
+                    
+                    btn.classList.add('active');
+                    document.getElementById(subtab).classList.add('active');
+                    
+                    // 如果切换到销售报表，刷新报表
+                    if (subtab === 'sales-reports') {
+                        updateReports();
+                    }
+                    // 如果切换到产品管理或产品列表，刷新产品列表
+                    if (subtab === 'products' || subtab === 'products-list') {
+                        updateProductsList();
+                    }
+                    // 如果切换到销售记录，刷新销售记录列表
+                    if (subtab === 'sales-records') {
+                        updateSalesRecords();
+                    }
+                } else {
+                    // 主标签页切换
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                    
+                    btn.classList.add('active');
+                    const tabId = btn.getAttribute('data-tab');
+                    
+                    // 如果切换到管理后台，需要验证密码
+                    if (tabId === 'admin-backend' && !isLoggedIn && !verifyPassword()) {
+                        // 密码验证失败，保持当前标签页
+                        btn.classList.remove('active');
+                        // 恢复之前的活动标签页
+                        const currentActiveTab = document.querySelector('.tab-content.active');
+                        if (currentActiveTab) {
+                            const currentTabId = currentActiveTab.id;
+                            const currentTabBtn = document.querySelector(`[data-tab="${currentTabId}"]`);
+                            if (currentTabBtn) {
+                                currentTabBtn.classList.add('active');
+                                currentActiveTab.classList.add('active');
+                            }
+                        } else {
+                            // 如果没有活动标签页，默认显示销售前台
+                            const salesFrontBtn = document.querySelector('[data-tab="sales-front"]');
+                            if (salesFrontBtn) {
+                                salesFrontBtn.classList.add('active');
+                                document.getElementById('sales-front').classList.add('active');
+                            }
+                        }
+                        return;
+                    }
+                    
+                    document.getElementById(tabId).classList.add('active');
+                    
+                    // 如果切换到销售前台，初始化购物车
+                    if (tabId === 'sales-front') {
+                        clearCart();
+                    }
+                }
+            });
+        });
+        
+        // 购物车相关变量
+        let cart = [];
+        
+        // 添加到购物车
+        function addToCart() {
+            const barcode = document.getElementById('front-barcode').value;
+            const quantity = parseInt(document.getElementById('front-quantity').value);
+            
+            if (!barcode || !quantity) {
+                showMessage('sales-front-message', '请输入条码和数量', 'error');
+                return;
+            }
+            
+            const products = JSON.parse(localStorage.getItem('products'));
+            const product = products.find(p => p.barcode === barcode);
+            
+            if (!product) {
+                showMessage('sales-front-message', '产品不存在', 'error');
+                return;
+            }
+            
+            if (product.stock < quantity) {
+                showMessage('sales-front-message', `库存不足，当前库存：${product.stock}`, 'error');
+                return;
+            }
+            
+            // 检查购物车中是否已有该产品
+            const existingItemIndex = cart.findIndex(item => item.productId === product.id);
+            if (existingItemIndex >= 0) {
+                // 更新数量
+                cart[existingItemIndex].quantity += quantity;
+                // 检查库存
+                if (cart[existingItemIndex].quantity > product.stock) {
+                    showMessage('sales-front-message', `库存不足，当前库存：${product.stock}`, 'error');
+                    cart[existingItemIndex].quantity -= quantity;
+                    return;
+                }
+            } else {
+                // 添加新商品
+                cart.push({
+                    productId: product.id,
+                    productName: product.name,
+                    barcode: product.barcode,
+                    price: product.price,
+                    cost: product.cost,
+                    quantity: quantity,
+                    subtotal: product.price * quantity
+                });
+            }
+            
+            updateCart();
+            showMessage('sales-front-message', '已添加到购物车', 'success');
+            
+            // 清空输入
+            document.getElementById('front-barcode').value = '';
+            document.getElementById('front-quantity').value = '1';
+            // 聚焦到条码输入框
+            document.getElementById('front-barcode').focus();
+        }
+        
+        // 更新购物车显示
+        function updateCart() {
+            const cartBody = document.getElementById('cart-body');
+            const totalAmountElement = document.getElementById('total-amount');
+            
+            cartBody.innerHTML = '';
+            let total = 0;
+            let discountApplied = 0;
+            
+            // 获取折扣规则
+            const discounts = JSON.parse(localStorage.getItem('discounts')) || [];
+            
+            // 计算总数量
+            const totalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0);
+            
+            // 找到适用的最高折扣
+            const applicableDiscount = discounts
+                .filter(d => d.quantity <= totalQuantity)
+                .sort((a, b) => b.quantity - a.quantity)[0];
+            
+            cart.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.productName}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <button type="button" class="btn btn-secondary" onclick="decreaseQuantity(${index})" style="padding: 2px 8px; font-size: 12px;">-</button>
+                            <input type="number" id="cart-quantity-${index}" value="${item.quantity}" min="1" style="width: 50px; text-align: center; padding: 2px;">
+                            <button type="button" class="btn btn-secondary" onclick="increaseQuantity(${index})" style="padding: 2px 8px; font-size: 12px;">+</button>
+                            <button type="button" class="btn btn-primary" onclick="updateCartQuantity(${index})" style="padding: 2px 8px; font-size: 12px; margin-left: 5px;">保存</button>
+                        </div>
+                    </td>
+                    <td>¥${item.price.toFixed(2)}</td>
+                    <td>¥${(item.price * item.quantity).toFixed(2)}</td>
+                    <td><button type="button" class="btn btn-danger" onclick="removeFromCart(${index})" style="padding: 5px 10px; font-size: 12px;">移除</button></td>
+                `;
+                cartBody.appendChild(row);
+                total += item.price * item.quantity;
+            });
+            
+            // 计算折扣金额和实际应付金额
+            let discountedTotal = total;
+            let discountAmount = 0;
+            
+            if (applicableDiscount) {
+                discountAmount = total * (1 - applicableDiscount.rate / 100);
+                discountedTotal = total * (applicableDiscount.rate / 100);
+                discountApplied = applicableDiscount.rate;
+            }
+            
+            // 更新总价显示，包含折扣信息
+            if (applicableDiscount) {
+                totalAmountElement.innerHTML = `
+                    ${discountedTotal.toFixed(2)} <span style="color: red; text-decoration: line-through; font-size: 14px;">¥${total.toFixed(2)}</span>
+                    <br>
+                    <span style="color: green; font-size: 14px;">已应用 ${applicableDiscount.rate}% 折扣：${applicableDiscount.description}</span>
+                `;
+            } else {
+                totalAmountElement.innerHTML = `${total.toFixed(2)}`;
+            }
+        }
+        
+        // 增加购物车商品数量
+        function increaseQuantity(index) {
+            const products = JSON.parse(localStorage.getItem('products'));
+            const product = products.find(p => p.id === cart[index].productId);
+            
+            if (cart[index].quantity < product.stock) {
+                cart[index].quantity += 1;
+                updateCart();
+            } else {
+                showMessage('sales-front-message', `库存不足，当前库存：${product.stock}`, 'error');
+            }
+        }
+        
+        // 减少购物车商品数量
+        function decreaseQuantity(index) {
+            if (cart[index].quantity > 1) {
+                cart[index].quantity -= 1;
+                updateCart();
+            }
+        }
+        
+        // 更新购物车商品数量
+        function updateCartQuantity(index) {
+            const quantityInput = document.getElementById(`cart-quantity-${index}`);
+            const newQuantity = parseInt(quantityInput.value);
+            const products = JSON.parse(localStorage.getItem('products'));
+            const product = products.find(p => p.id === cart[index].productId);
+            
+            if (isNaN(newQuantity) || newQuantity < 1) {
+                showMessage('sales-front-message', '数量必须是大于0的整数', 'error');
+                quantityInput.value = cart[index].quantity;
+                return;
+            }
+            
+            if (newQuantity > product.stock) {
+                showMessage('sales-front-message', `库存不足，当前库存：${product.stock}`, 'error');
+                quantityInput.value = cart[index].quantity;
+                return;
+            }
+            
+            cart[index].quantity = newQuantity;
+            updateCart();
+            showMessage('sales-front-message', '数量更新成功', 'success');
+        }
+        
+        // 从购物车移除商品
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCart();
+        }
+        
+        // 清空购物车
+        function clearCart() {
+            cart = [];
+            updateCart();
+        }
+        
+        // 结算
+        function checkout() {
+            if (cart.length === 0) {
+                showMessage('sales-front-message', '购物车为空', 'error');
+                return;
+            }
+            
+            const products = JSON.parse(localStorage.getItem('products'));
+            const sales = JSON.parse(localStorage.getItem('sales'));
+            
+            // 检查所有商品库存是否充足
+            for (const item of cart) {
+                const product = products.find(p => p.id === item.productId);
+                if (!product || product.stock < item.quantity) {
+                    showMessage('sales-front-message', `${item.productName} 库存不足`, 'error');
+                    return;
+                }
+            }
+            
+            // 更新库存并添加销售记录
+            for (const item of cart) {
+                // 更新库存
+                const productIndex = products.findIndex(p => p.id === item.productId);
+                const product = products[productIndex];
+                products[productIndex].stock -= item.quantity;
+                products[productIndex].updated_at = new Date().toISOString(); // 更新修改时间
+                
+                // 添加销售记录
+                const sale = {
+                    id: Date.now() + Math.random(),
+                    productId: item.productId,
+                    productName: item.productName,
+                    barcode: item.barcode,
+                    quantity: item.quantity,
+                    totalAmount: item.price * item.quantity,
+                    profit: (item.price - item.cost) * item.quantity,
+                    marketName: product.marketName || '销售前台',
+                    saleTime: new Date().toISOString()
+                };
+                sales.push(sale);
+            }
+            
+            // 保存数据
+            localStorage.setItem('products', JSON.stringify(products));
+            localStorage.setItem('sales', JSON.stringify(sales));
+            
+            showMessage('sales-front-message', `结算成功！共销售 ${cart.length} 件商品，总金额 ¥${parseFloat(document.getElementById('total-amount').textContent).toFixed(2)}`, 'success');
+            
+            // 清空购物车
+            clearCart();
+            
+            // 刷新产品列表（如果在后台页面）
+            const activeTab = document.querySelector('.sub-tab-content.active');
+            if (activeTab && activeTab.id === 'products') {
+                updateProductsList();
+            }
+        }
+        
+        // 销售前台回车事件
+        document.getElementById('front-barcode').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addToCart();
+            }
+        });
+        
+        // 手动输入条码
+        function manualScan() {
+            const barcode = prompt('请输入条码:');
+            if (barcode) {
+                document.getElementById('front-barcode').value = barcode;
+                document.getElementById('scan-result').innerHTML = `<span style="color: green; font-weight: bold;">条码已输入：${barcode}</span>`;
+                document.getElementById('front-quantity').focus();
+            }
+        }
+        
+
+        
+        // 图像预处理函数，提高条码识别成功率
+        function preprocessImage(imageDataUrl, callback) {
+            const img = new Image();
+            img.onload = function() {
+                // 创建Canvas进行图像预处理
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // 调整图像大小，保持纵横比
+                const maxSize = 1000;
+                let width = img.width;
+                let height = img.height;
+                
+                if (width > height) {
+                    if (width > maxSize) {
+                        height *= maxSize / width;
+                        width = maxSize;
+                    }
+                } else {
+                    if (height > maxSize) {
+                        width *= maxSize / height;
+                        height = maxSize;
+                    }
+                }
+                
+                canvas.width = width;
+                canvas.height = height;
+                
+                // 绘制原始图像
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                // 1. 转换为灰度图像
+                const imageData = ctx.getImageData(0, 0, width, height);
+                const data = imageData.data;
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                    data[i] = gray;     // R
+                    data[i + 1] = gray; // G
+                    data[i + 2] = gray; // B
+                }
+                
+                ctx.putImageData(imageData, 0, 0);
+                
+                // 2. 应用多种图像增强滤镜
+                const filters = [
+                    'contrast(1.5) brightness(1.1)',
+                    'contrast(1.3) brightness(1.2)',
+                    'contrast(1.7) brightness(1.0)',
+                    'grayscale(100%) contrast(2) brightness(0.9)',
+                    'grayscale(100%) contrast(1.2) brightness(1.1)'
+                ];
+                
+                // 创建处理后的图像数组
+                const processedImages = [];
+                
+                // 生成多种预处理版本的图像
+                filters.forEach((filter, index) => {
+                    // 创建临时canvas
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = width;
+                    tempCanvas.height = height;
+                    const tempCtx = tempCanvas.getContext('2d');
+                    
+                    // 应用滤镜
+                    tempCtx.filter = filter;
+                    tempCtx.drawImage(canvas, 0, 0, width, height);
+                    
+                    // 转换为DataURL
+                    processedImages.push(tempCanvas.toDataURL('image/jpeg', 0.9));
+                });
+                
+                // 返回所有处理后的图像
+                callback(processedImages);
+            };
+            img.src = imageDataUrl;
+        }
+        
+        // 处理文件上传识别数字编码 - 增强版
+        function uploadImageForScan() {
+            const fileInput = document.getElementById('upload-file');
+            const file = fileInput.files[0];
+            if (!file) {
+                return;
+            }
+            
+            const scanResult = document.getElementById('scan-result');
+            scanResult.innerHTML = `
+                <div style="text-align: center; padding: 20px;">
+                    <div style="color: orange; font-weight: bold; margin-bottom: 15px;">正在识别数字编码...</div>
+                    <div style="width: 50px; height: 50px; border: 3px solid orange; border-radius: 50%; border-top: 3px solid transparent; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+                    <style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
+                    <div style="margin-top: 10px; font-size: 14px; color: #666;">正在处理图像...</div>
+                </div>
+            `;
+            
+            // 创建FileReader读取图片
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imageDataUrl = e.target.result;
+                
+                // 使用增强的图像预处理
+                preprocessImageEnhanced(imageDataUrl, async (processedImages) => {
+                    let bestNumber = null;
+                    let bestConfidence = 0;
+                    
+                    // 遍历所有预处理图像进行识别
+                    for (const imageData of processedImages) {
+                        try {
+                            const result = await Tesseract.recognize(
+                                imageData,
+                                'eng',
+                                {
+                                    logger: m => console.log(m),
+                                    tessedit_char_whitelist: '0123456789',
+                                    tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK,
+                                    preserve_interword_spaces: '1'
+                                }
+                            );
+                            
+                            const text = result.data.text;
+                            
+                            // 提取所有数字，合并成一个字符串
+                            const allDigits = text.replace(/[^0-9]/g, '');
+                            
+                            // 尝试找到10位连续数字
+                            const tenDigitMatch = allDigits.match(/\d{10}/);
+                            if (tenDigitMatch) {
+                                bestNumber = tenDigitMatch[0];
+                                break;
+                            }
+                            
+                            // 如果没有找到连续10位数字，但总数字长度足够，取前10位
+                            if (allDigits.length >= 10) {
+                                bestNumber = allDigits.substring(0, 10);
+                                break;
+                            }
+                            
+                            // 尝试找到最长的连续数字序列
+                            const allNumbers = text.match(/\d+/g);
+                            if (allNumbers) {
+                                const longestNum = allNumbers.reduce((a, b) => a.length > b.length ? a : b, '');
+                                if (longestNum.length >= 10) {
+                                    bestNumber = longestNum.substring(0, 10);
+                                    break;
+                                }
+                                // 如果最长序列不足10位，尝试合并多个数字序列
+                                const combinedNumbers = allNumbers.join('');
+                                if (combinedNumbers.length >= 10) {
+                                    bestNumber = combinedNumbers.substring(0, 10);
+                                    break;
+                                }
+                            }
+                        } catch (error) {
+                            console.error('Tesseract识别错误:', error);
+                        }
+                    }
+                    
+                    if (bestNumber) {
+                        // 识别成功
+                        document.getElementById('front-barcode').value = bestNumber;
+                        scanResult.innerHTML = `<div style="text-align: center; padding: 20px;"><div style="color: green; font-weight: bold; margin-bottom: 15px;">识别成功！</div><div style="font-size: 20px; font-weight: bold; margin-bottom: 15px;">${bestNumber}</div><button type="button" class="btn btn-success" style="margin-top: 10px;" onclick="addToCart()">添加到购物车</button></div>`;
+                        document.getElementById('front-quantity').focus();
+                        // 自动添加到购物车
+                        addToCart();
+                    } else {
+                        // 识别失败
+                        scanResult.innerHTML = `
+                            <div style="text-align: center; padding: 20px;">
+                                <div style="color: red; font-weight: bold; margin-bottom: 15px;">数字识别失败</div>
+                                <div style="margin-bottom: 20px; color: #666;">建议：</div>
+                                <div style="text-align: left; max-width: 300px; margin: 0 auto; margin-bottom: 20px; color: #666;">
+                                    <ul style="list-style-type: disc; padding-left: 20px;">
+                                        <li>确保数字清晰可见</li>
+                                        <li>避免光线过强或过暗</li>
+                                        <li>确保数字完整无遮挡</li>
+                                        <li>尝试调整图片角度</li>
+                                        <li>尝试使用不同的拍摄设备</li>
+                                    </ul>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+                                    <button type="button" class="btn btn-primary" style="margin: 5px;" onclick="document.getElementById('upload-file').click()">重新上传</button>
+                                    <button onclick="manualScan()" class="btn btn-secondary" style="margin: 5px;">手动输入</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+            };
+            
+            reader.readAsDataURL(file);
+            fileInput.value = '';
+        }
+        
+        // 增强版图像预处理函数
+        function preprocessImageEnhanced(imageDataUrl, callback) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // 调整图像大小
+                const maxSize = 800;
+                let width = img.width;
+                let height = img.height;
+                
+                if (width > height) {
+                    if (width > maxSize) {
+                        height *= maxSize / width;
+                        width = maxSize;
+                    }
+                } else {
+                    if (height > maxSize) {
+                        width *= maxSize / height;
+                        height = maxSize;
+                    }
+                }
+                
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                const processedImages = [];
+                
+                // 1. 原始图像
+                processedImages.push(canvas.toDataURL('image/jpeg', 0.9));
+                
+                // 2. 灰度图像
+                const grayCanvas = document.createElement('canvas');
+                grayCanvas.width = width;
+                grayCanvas.height = height;
+                const grayCtx = grayCanvas.getContext('2d');
+                grayCtx.drawImage(canvas, 0, 0);
+                const grayData = grayCtx.getImageData(0, 0, width, height);
+                const grayPixels = grayData.data;
+                
+                for (let i = 0; i < grayPixels.length; i += 4) {
+                    const gray = 0.299 * grayPixels[i] + 0.587 * grayPixels[i + 1] + 0.114 * grayPixels[i + 2];
+                    grayPixels[i] = gray;
+                    grayPixels[i + 1] = gray;
+                    grayPixels[i + 2] = gray;
+                }
+                
+                grayCtx.putImageData(grayData, 0, 0);
+                processedImages.push(grayCanvas.toDataURL('image/jpeg', 0.9));
+                
+                // 3. 高对比度灰度图像
+                const highContrastCanvas = document.createElement('canvas');
+                highContrastCanvas.width = width;
+                highContrastCanvas.height = height;
+                const highContrastCtx = highContrastCanvas.getContext('2d');
+                highContrastCtx.filter = 'contrast(2) brightness(1.1)';
+                highContrastCtx.drawImage(grayCanvas, 0, 0);
+                processedImages.push(highContrastCanvas.toDataURL('image/jpeg', 0.9));
+                
+                // 4. 二值化图像
+                const binaryCanvas = document.createElement('canvas');
+                binaryCanvas.width = width;
+                binaryCanvas.height = height;
+                const binaryCtx = binaryCanvas.getContext('2d');
+                binaryCtx.drawImage(grayCanvas, 0, 0);
+                const binaryData = binaryCtx.getImageData(0, 0, width, height);
+                const binaryPixels = binaryData.data;
+                
+                for (let i = 0; i < binaryPixels.length; i += 4) {
+                    const avg = (binaryPixels[i] + binaryPixels[i + 1] + binaryPixels[i + 2]) / 3;
+                    const binaryValue = avg > 127 ? 255 : 0;
+                    binaryPixels[i] = binaryValue;
+                    binaryPixels[i + 1] = binaryValue;
+                    binaryPixels[i + 2] = binaryValue;
+                }
+                
+                binaryCtx.putImageData(binaryData, 0, 0);
+                processedImages.push(binaryCanvas.toDataURL('image/jpeg', 0.9));
+                
+                // 5. 逆二值化图像
+                const invertedBinaryCanvas = document.createElement('canvas');
+                invertedBinaryCanvas.width = width;
+                invertedBinaryCanvas.height = height;
+                const invertedBinaryCtx = invertedBinaryCanvas.getContext('2d');
+                invertedBinaryCtx.drawImage(binaryCanvas, 0, 0);
+                const invertedBinaryData = invertedBinaryCtx.getImageData(0, 0, width, height);
+                const invertedBinaryPixels = invertedBinaryData.data;
+                
+                for (let i = 0; i < invertedBinaryPixels.length; i += 4) {
+                    invertedBinaryPixels[i] = 255 - invertedBinaryPixels[i];
+                    invertedBinaryPixels[i + 1] = 255 - invertedBinaryPixels[i + 1];
+                    invertedBinaryPixels[i + 2] = 255 - invertedBinaryPixels[i + 2];
+                }
+                
+                invertedBinaryCtx.putImageData(invertedBinaryData, 0, 0);
+                processedImages.push(invertedBinaryCanvas.toDataURL('image/jpeg', 0.9));
+                
+                callback(processedImages);
+            };
+            img.src = imageDataUrl;
+        }
+        
+
+        
+        // 修复：为产品表单添加库存数量字段（替换原有的product-stock）
+        // 注意：实际项目中应确保HTML中存在该字段
+        // 这里我们通过JavaScript动态添加事件监听来修复产品添加功能
+        
+        // 显示消息
+        function showMessage(elementId, message, type) {
+            const messageElement = document.getElementById(elementId);
+            messageElement.textContent = message;
+            messageElement.className = `message ${type}`;
+            messageElement.style.display = 'block';
+            
+            setTimeout(() => {
+                messageElement.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 修改密码
+        function changePassword() {
+            const currentPassword = document.getElementById('current-password').value;
+            const newPassword = document.getElementById('new-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            
+            // 验证密码格式
+            const passwordRegex = /^[0-9]{4}$/;
+            if (!passwordRegex.test(newPassword)) {
+                showMessage('password-message', '新密码必须为4位数字！', 'error');
+                return;
+            }
+            
+            // 验证新密码和确认密码是否一致
+            if (newPassword !== confirmPassword) {
+                showMessage('password-message', '新密码和确认密码不一致！', 'error');
+                return;
+            }
+            
+            // 验证当前密码是否正确
+            if (currentPassword !== localStorage.getItem('adminPassword')) {
+                showMessage('password-message', '当前密码错误！', 'error');
+                return;
+            }
+            
+            // 密码修改成功
+            localStorage.setItem('adminPassword', newPassword);
+            showMessage('password-message', '密码修改成功！', 'success');
+            
+            // 清空输入框
+            document.getElementById('current-password').value = '';
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+        }
+        
+        // 摄像头相关变量
+
+        
+        // 处理产品照片上传
+        function handleProductPhotoUpload(event) {
+            const files = event.target.files;
+            if (!files || files.length === 0) {
+                return;
+            }
+            
+            // 遍历选择的文件
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (!file.type.startsWith('image/')) {
+                    continue;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // 添加到照片列表
+                    PhotoManager.addPhoto(e.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+            
+            // 清空文件输入，允许重新选择同一文件
+            event.target.value = '';
+        }
+        
+        // 清空产品照片
+        function clearProductPhotos() {
+            PhotoManager.clearPhotos();
+        }
+        
+        // 照片管理闭包，管理上传的照片
+        const PhotoManager = (function() {
+            // 私有变量
+            let productPhotos = [];
+            
+            // 内部方法：显示照片预览
+            function showPhotoPreview(photoData, index) {
+                const previewDiv = document.getElementById('photo-preview');
+                
+                // 创建照片容器
+                const photoContainer = document.createElement('div');
+                photoContainer.className = 'photo-item';
+                photoContainer.style.display = 'inline-block';
+                photoContainer.style.margin = '5px';
+                photoContainer.style.border = '1px solid #ddd';
+                photoContainer.style.borderRadius = '4px';
+                photoContainer.style.padding = '5px';
+                photoContainer.style.textAlign = 'center';
+                photoContainer.style.background = '#f9f9f9';
+                
+                // 创建照片元素
+                const img = document.createElement('img');
+                img.src = photoData;
+                img.width = 100;
+                img.height = 75;
+                img.style.borderRadius = '4px';
+                img.style.cursor = 'pointer';
+                
+                // 点击放大预览
+                img.addEventListener('click', () => {
+                    showEnlargedPreview(photoData);
+                });
+                
+                // 创建删除按钮
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = '删除';
+                deleteBtn.className = 'btn btn-danger';
+                deleteBtn.style.padding = '3px 8px';
+                deleteBtn.style.fontSize = '10px';
+                deleteBtn.style.marginTop = '5px';
+                deleteBtn.addEventListener('click', () => {
+                    deletePhoto(index);
+                });
+                
+                // 组装预览
+                photoContainer.appendChild(img);
+                photoContainer.appendChild(deleteBtn);
+                previewDiv.appendChild(photoContainer);
+            }
+            
+            // 内部方法：显示放大预览
+            function showEnlargedPreview(photoData) {
+                // 创建遮罩层
+                const overlay = document.createElement('div');
+                overlay.style.position = 'fixed';
+                overlay.style.top = '0';
+                overlay.style.left = '0';
+                overlay.style.width = '100%';
+                overlay.style.height = '100%';
+                overlay.style.background = 'rgba(0, 0, 0, 0.8)';
+                overlay.style.display = 'flex';
+                overlay.style.alignItems = 'center';
+                overlay.style.justifyContent = 'center';
+                overlay.style.zIndex = '1000';
+                
+                // 创建预览图片
+                const previewImg = document.createElement('img');
+                previewImg.src = photoData;
+                previewImg.style.maxWidth = '90%';
+                previewImg.style.maxHeight = '90%';
+                previewImg.style.borderRadius = '8px';
+                
+                // 创建关闭按钮
+                const closeBtn = document.createElement('button');
+                closeBtn.textContent = '关闭';
+                closeBtn.className = 'btn btn-danger';
+                closeBtn.style.position = 'absolute';
+                closeBtn.style.top = '20px';
+                closeBtn.style.right = '20px';
+                closeBtn.style.padding = '10px 20px';
+                closeBtn.addEventListener('click', () => {
+                    document.body.removeChild(overlay);
+                });
+                
+                // 添加到遮罩层
+                overlay.appendChild(previewImg);
+                overlay.appendChild(closeBtn);
+                
+                // 添加到页面
+                document.body.appendChild(overlay);
+            }
+            
+            // 内部方法：删除照片
+            function deletePhoto(index) {
+                productPhotos.splice(index, 1);
+                updatePhotoPreview();
+            }
+            
+            // 内部方法：更新照片预览
+            function updatePhotoPreview() {
+                const previewDiv = document.getElementById('photo-preview');
+                previewDiv.innerHTML = '';
+                
+                productPhotos.forEach((photoData, index) => {
+                    showPhotoPreview(photoData, index);
+                });
+            }
+            
+            // 返回公共方法
+            return {
+                // 添加照片
+                addPhoto: function(photoData) {
+                    productPhotos.push(photoData);
+                    updatePhotoPreview();
+                    showMessage('product-message', '照片已添加', 'success');
+                },
+                
+                // 获取照片列表
+                getProductPhotos: function() {
+                    return [...productPhotos];
+                },
+                
+                // 清空照片列表
+                clearPhotos: function() {
+                    productPhotos = [];
+                    document.getElementById('photo-preview').innerHTML = '';
+                    showMessage('product-message', '照片已清空', 'success');
+                },
+                
+                // 更新照片预览
+                updatePreview: updatePhotoPreview
+            };
+        })();
+        
+        // 生成产品编号（10位数字）
+        function generateBarcode(showImage = true) {
+            const barcode = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+            
+            if (showImage) {
+                document.getElementById('barcode-display').textContent = `生成的条形码：${barcode}`;
+                // 生成并显示条码图片
+                const barcodeContainer = document.getElementById('barcode-images');
+                barcodeContainer.innerHTML = '';
+                createBarcodeImage(barcode, barcodeContainer);
+            }
+            
+            // 每次只生成一个条形码，一个条形码对应一个物品
+            return barcode;
+        }
+        
+        // 批量生成产品编号
+        function generateBatchBarcodes() {
+            const quantity = parseInt(document.getElementById('product-quantity').value);
+            batchBarcodes = [];
+            
+            // 清空之前的内容
+            const barcodeContainer = document.getElementById('barcode-images');
+            barcodeContainer.innerHTML = '';
+            
+            for (let i = 0; i < quantity; i++) {
+                const barcode = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+                batchBarcodes.push(barcode);
+                // 生成并显示条码图片
+                createBarcodeImage(barcode, barcodeContainer);
+            }
+            
+            document.getElementById('barcode-display').textContent = `已生成 ${quantity} 个产品编号：${batchBarcodes.slice(0, 3).join(', ')}${quantity > 3 ? '...' : ''}`;
+            
+            // 添加批量下载按钮
+            const downloadAllBtn = document.createElement('button');
+            downloadAllBtn.textContent = '批量下载条码';
+            downloadAllBtn.className = 'btn btn-primary';
+            downloadAllBtn.style.margin = '10px';
+            downloadAllBtn.onclick = function() {
+                batchDownloadBarcodes();
+            };
+            barcodeContainer.appendChild(downloadAllBtn);
+            
+            // 自动添加产品
+            autoAddProducts();
+        }
+        
+        // 批量下载产品编号 - 简化实现，提高可靠性
+        function batchDownloadBarcodes() {
+            if (batchBarcodes.length === 0) {
+                showMessage('product-message', '请先生成产品编号', 'error');
+                return;
+            }
+            
+            showMessage('product-message', `开始下载 ${batchBarcodes.length} 个产品编号...`, 'success');
+            
+            // 为每个产品编号生成图片并下载，使用简单的延迟下载方式
+            batchBarcodes.forEach((barcode, index) => {
+                // 创建canvas元素用于生成数字图片
+                const canvas = document.createElement('canvas');
+                canvas.width = 200;
+                canvas.height = 100;
+                
+                // 获取2D上下文
+                const ctx = canvas.getContext('2d');
+                
+                // 绘制背景
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // 绘制边框
+                ctx.strokeStyle = '#dddddd';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(0, 0, canvas.width, canvas.height);
+                
+                // 绘制十位数字
+                ctx.fillStyle = '#333333';
+                ctx.font = 'bold 40px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(barcode, canvas.width / 2, canvas.height / 2);
+                
+                // 将canvas转换为图片并下载
+                const imgData = canvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                link.download = `${barcode}.png`;
+                link.href = imgData;
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                
+                // 使用延迟下载，避免浏览器阻止
+                setTimeout(() => {
+                    link.click();
+                    // 清理元素
+                    document.body.removeChild(link);
+                    // 最后一个产品编号下载完成后显示成功消息
+                    if (index === batchBarcodes.length - 1) {
+                        showMessage('product-message', `成功下载 ${batchBarcodes.length} 个产品编号`, 'success');
+                    }
+                }, index * 150); // 每个产品编号间隔150ms下载
+            });
+        }
+        
+        // 自动添加产品
+        function autoAddProducts() {
+            // 检查是否填写了必要的产品信息
+            const name = document.getElementById('product-name').value;
+            const marketName = document.getElementById('product-market').value;
+            const cost = parseFloat(document.getElementById('product-cost').value);
+            const price = parseFloat(document.getElementById('product-price').value);
+            
+            // 检查必填字段
+            if (!name || !marketName || isNaN(cost) || isNaN(price)) {
+                // 显示提示，但不阻止操作
+                showMessage('product-message', '已生成产品编号，填写产品信息后可自动添加产品', 'success');
+                return;
+            }
+            
+            const category = document.getElementById('product-category').value;
+            const products = JSON.parse(localStorage.getItem('products'));
+            let productsToAdd = [];
+            let hasError = false;
+            
+            // 批量添加产品
+            for (let i = 0; i < batchBarcodes.length; i++) {
+                const barcode = batchBarcodes[i];
+                
+                // 检查产品编号是否已存在
+                if (products.some(p => p.barcode === barcode)) {
+                    showMessage('product-message', `产品编号 ${barcode} 已存在，跳过添加`, 'error');
+                    hasError = true;
+                    continue;
+                }
+                
+                const product = {
+                    id: Date.now() + i,
+                    name,
+                    barcode,
+                    cost,
+                    price,
+                    stock: 1, // 每个条码对应一个产品
+                    category,
+                    marketName: marketName || '未指定',
+                    photos: PhotoManager.getProductPhotos(), // 使用闭包方法获取照片列表
+                    createdAt: new Date().toISOString()
+                };
+                
+                productsToAdd.push(product);
+            }
+            
+            if (productsToAdd.length > 0) {
+                // 添加所有产品
+                products.push(...productsToAdd);
+                localStorage.setItem('products', JSON.stringify(products));
+                
+                showMessage('product-message', `成功添加 ${productsToAdd.length} 个产品`, 'success');
+                
+                // 更新产品列表
+                updateProductsList();
+            }
+        }
+        
+        // 创建产品编号图片（只显示数字，不显示条码）
+        function createBarcodeImage(barcode, container) {
+            // 创建canvas元素用于生成真正的条形码
+            const canvas = document.createElement('canvas');
+            canvas.id = `barcode-${Date.now()}`;
+            canvas.width = 200;
+            canvas.height = 100;
+            
+            // 使用JSBarcode库生成条形码
+            JsBarcode(canvas, barcode, {
+                format: 'CODE128',
+                width: 2,
+                height: 80,
+                displayValue: true,
+                fontSize: 16,
+                margin: 10
+            });
+            
+            // 将canvas转换为图片
+            const img = document.createElement('img');
+            img.src = canvas.toDataURL('image/png');
+            img.width = 200;
+            img.height = 100;
+            img.style.border = '1px solid #ddd';
+            img.style.borderRadius = '4px';
+            img.style.padding = '5px';
+            img.style.backgroundColor = '#fff';
+            
+            // 添加下载按钮
+            const barcodeWrapper = document.createElement('div');
+            barcodeWrapper.style.textAlign = 'center';
+            barcodeWrapper.style.margin = '10px';
+            
+            const downloadBtn = document.createElement('button');
+            downloadBtn.textContent = '下载';
+            downloadBtn.className = 'btn btn-secondary';
+            downloadBtn.style.marginTop = '5px';
+            downloadBtn.style.fontSize = '12px';
+            downloadBtn.style.padding = '5px 10px';
+            
+            // 下载功能
+            downloadBtn.onclick = function() {
+                const link = document.createElement('a');
+                link.download = `${barcode}.png`;
+                link.href = img.src;
+                link.click();
+            };
+            
+            barcodeWrapper.appendChild(img);
+            barcodeWrapper.appendChild(document.createElement('br'));
+            barcodeWrapper.appendChild(downloadBtn);
+            
+            container.appendChild(barcodeWrapper);
+        }
+        
+
+        
+        // 添加或修改产品
+        document.getElementById('product-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('product-name').value;
+            const category = document.getElementById('product-category').value;
+            const marketName = document.getElementById('product-market').value;
+            const cost = parseFloat(document.getElementById('product-cost').value);
+            const price = parseFloat(document.getElementById('product-price').value);
+            const quantity = parseInt(document.getElementById('product-quantity').value);
+            const barcodeDisplay = document.getElementById('barcode-display').textContent;
+            
+            // 检查必填字段和数字有效性
+            if (!name.trim()) {
+                showMessage('product-message', '请输入产品名称', 'error');
+                return;
+            }
+            if (!marketName.trim()) {
+                showMessage('product-message', '请输入集市名称', 'error');
+                return;
+            }
+            if (isNaN(cost) || cost < 0) {
+                showMessage('product-message', '请输入有效的成本价格', 'error');
+                return;
+            }
+            if (isNaN(price) || price < 0) {
+                showMessage('product-message', '请输入有效的销售价格', 'error');
+                return;
+            }
+            if (isNaN(quantity) || quantity < 1) {
+                showMessage('product-message', '请输入有效的产品数量', 'error');
+                return;
+            }
+            
+            // 检查是否是修改模式
+            const productId = document.getElementById('product-form').dataset.editingId;
+            // 确保products数组存在
+            const products = JSON.parse(localStorage.getItem('products')) || [];
+            
+            if (productId) {
+                // 修改现有产品
+                const productIndex = products.findIndex(p => p.id === parseInt(productId));
+                if (productIndex === -1) {
+                    showMessage('product-message', '产品不存在', 'error');
+                    // 重置表单，避免连续添加时出错
+                    document.getElementById('product-form').reset();
+                    delete document.getElementById('product-form').dataset.editingId;
+                    document.getElementById('barcode-display').textContent = '点击"生成条形码"按钮生成条形码';
+                    document.getElementById('barcode-images').innerHTML = '';
+                    PhotoManager.clearPhotos();
+                    return;
+                }
+                
+                const barcode = barcodeDisplay.replace('生成的条形码：', '');
+                
+                // 检查条码是否被其他产品使用（排除当前产品）
+                if (products.some(p => p.barcode === barcode && p.id !== parseInt(productId))) {
+                    showMessage('product-message', '编码已被其他产品使用', 'error');
+                    return;
+                }
+                
+                // 更新产品信息，保留条码和创建时间，更新修改时间
+                products[productIndex] = {
+                    ...products[productIndex],
+                    name,
+                    category,
+                    marketName: marketName || '未指定',
+                    cost,
+                    price,
+                    stock: quantity,
+                    photos: PhotoManager.getProductPhotos(),
+                    updated_at: new Date().toISOString()
+                };
+                
+                localStorage.setItem('products', JSON.stringify(products));
+                showMessage('product-message', '产品修改成功', 'success');
+                
+                // 重置表单和状态
+                document.getElementById('product-form').reset();
+                delete document.getElementById('product-form').dataset.editingId;
+                document.getElementById('barcode-display').textContent = '点击"生成条形码"按钮生成条形码';
+                
+                // 清空条码图片
+                document.getElementById('barcode-images').innerHTML = '';
+                
+                // 清空照片
+                PhotoManager.clearPhotos();
+                
+                updateProductsList();
+            } else {
+                // 检查产品种类数量是否超过上限
+                if (products.length >= 100) {
+                    showMessage('product-message', '产品种类已达上限100件', 'error');
+                    return;
+                }
+                
+                // 添加新产品
+                // 单个产品添加，每次只添加一个产品，一个条形码对应一个物品
+                const barcode = barcodeDisplay.replace('生成的条形码：', '');
+                
+                if (barcode === '点击"生成条形码"按钮生成条形码') {
+                    showMessage('product-message', '请先生成条形码', 'error');
+                    return;
+                }
+                
+                // 检查编码是否已存在
+                if (products.some(p => p.barcode === barcode)) {
+                    showMessage('product-message', '编码已存在', 'error');
+                    return;
+                }
+                
+                const product = {
+                    id: Date.now(),
+                    name,
+                    barcode,
+                    cost,
+                    price,
+                    stock: quantity, // 库存数量
+                    category,
+                    marketName: marketName || '未指定',
+                    photos: PhotoManager.getProductPhotos(), // 使用闭包方法获取照片列表
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                };
+                
+                // 添加产品
+                products.push(product);
+                localStorage.setItem('products', JSON.stringify(products));
+                
+                // 显示添加成功的提示
+                showMessage('product-message', '产品添加成功', 'success');
+                
+                // 重置表单和状态，确保可以连续添加产品
+                document.getElementById('product-form').reset();
+                // 确保editingId被删除
+                delete document.getElementById('product-form').dataset.editingId;
+                document.getElementById('barcode-display').textContent = '点击"生成条形码"按钮生成条形码';
+                
+                // 清空条码图片
+                document.getElementById('barcode-images').innerHTML = '';
+                
+                // 清空照片
+                PhotoManager.clearPhotos();
+                
+                updateProductsList();
+            }
+        });
+        
+        // 更新产品列表
+        function updateProductsList() {
+            const products = JSON.parse(localStorage.getItem('products'));
+            const tbody = document.getElementById('products-body');
+            
+            tbody.innerHTML = '';
+            
+            products.forEach(product => {
+                // 照片预览HTML
+                let photosHtml = '';
+                if (product.photos && product.photos.length > 0) {
+                    photosHtml = `<div style="display: flex; flex-wrap: wrap;">`;
+                    product.photos.forEach((photo, index) => {
+                        photosHtml += `<img src="${photo}" width="50" height="38" style="margin: 2px; border: 1px solid #ddd; border-radius: 2px; cursor: pointer;" title="点击查看大图" onclick="viewPhoto('${photo}')">`;
+                    });
+                    photosHtml += `</div>`;
+                }
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${product.id}</td>
+                    <td>${product.name}</td>
+                    <td>${product.barcode}</td>
+                    <td>
+                        <input type="number" class="edit-input" id="cost-${product.id}" value="${product.cost.toFixed(2)}" step="0.01" min="0" style="width: 80px;">
+                    </td>
+                    <td>
+                        <input type="number" class="edit-input" id="price-${product.id}" value="${product.price.toFixed(2)}" step="0.01" min="0" style="width: 80px;">
+                    </td>
+                    <td>
+                        <input type="number" class="edit-input" id="stock-${product.id}" value="${product.stock}" step="1" min="0" style="width: 60px;">
+                    </td>
+                    <td>${product.category || '-'}</td>
+                    <td>${product.marketName || '-'}</td>
+                    <td>${photosHtml || '-'}</td>
+                    <td>${new Date(product.created_at || product.createdAt).toLocaleString()}</td>
+                    <td>
+                        <button type="button" class="btn btn-success" onclick="saveProductChanges(${product.id})" style="padding: 5px 10px; font-size: 12px; margin-right: 5px;">保存</button>
+                        <button type="button" class="btn btn-danger" onclick="deleteProduct(${product.id})" style="padding: 5px 10px; font-size: 12px;">删除</button>
+                        <button type="button" class="btn btn-secondary" onclick="editProduct(${product.id})" style="padding: 5px 10px; font-size: 12px; margin-left: 5px;">修改</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // 保存产品列表中直接修改的成本、售价和库存
+        function saveProductChanges(productId) {
+            // 获取输入框中的新值
+            const costInput = document.getElementById(`cost-${productId}`);
+            const priceInput = document.getElementById(`price-${productId}`);
+            const stockInput = document.getElementById(`stock-${productId}`);
+            
+            if (!costInput || !priceInput || !stockInput) {
+                showMessage('product-list-message', '无法获取输入框元素', 'error');
+                return;
+            }
+            
+            const newCost = parseFloat(costInput.value);
+            const newPrice = parseFloat(priceInput.value);
+            const newStock = parseInt(stockInput.value);
+            
+            // 验证输入的有效性
+            if (isNaN(newCost) || newCost < 0) {
+                showMessage('product-list-message', '成本必须是非负数字', 'error');
+                return;
+            }
+            
+            if (isNaN(newPrice) || newPrice < 0) {
+                showMessage('product-list-message', '售价必须是非负数字', 'error');
+                return;
+            }
+            
+            if (isNaN(newStock) || newStock < 0) {
+                showMessage('product-list-message', '库存必须是非负整数', 'error');
+                return;
+            }
+            
+            // 更新产品数据
+            let products = JSON.parse(localStorage.getItem('products')) || [];
+            const productIndex = products.findIndex(product => product.id === productId);
+            
+            if (productIndex === -1) {
+                showMessage('product-list-message', '产品不存在', 'error');
+                return;
+            }
+            
+            // 更新产品信息，保留其他字段，更新修改时间
+            products[productIndex] = {
+                ...products[productIndex],
+                cost: newCost,
+                price: newPrice,
+                stock: newStock,
+                updated_at: new Date().toISOString()
+            };
+            
+            // 保存到localStorage
+            localStorage.setItem('products', JSON.stringify(products));
+            
+            // 显示成功提示
+            showMessage('product-list-message', '产品信息更新成功', 'success');
+            
+            // 更新产品列表
+            updateProductsList();
+        }
+        
+        // 删除产品
+        function deleteProduct(productId) {
+            if (confirm('确定要删除这个产品吗？删除的产品将被保存到回收站5天。')) {
+                let products = JSON.parse(localStorage.getItem('products')) || [];
+                const productIndex = products.findIndex(product => product.id === productId);
+                
+                if (productIndex === -1) {
+                    showMessage('product-message', '产品不存在', 'error');
+                    return;
+                }
+                
+                // 获取要删除的产品
+                const deletedProduct = products[productIndex];
+                
+                // 从产品列表中移除
+                products.splice(productIndex, 1);
+                localStorage.setItem('products', JSON.stringify(products));
+                
+                // 添加到回收站
+                const recycleBin = JSON.parse(localStorage.getItem('recycleBin')) || [];
+                recycleBin.push({
+                    ...deletedProduct,
+                    deletedAt: new Date().toISOString()
+                });
+                localStorage.setItem('recycleBin', JSON.stringify(recycleBin));
+                
+                // 清理过期回收站数据
+                cleanupRecycleBin();
+                
+                updateProductsList();
+                
+                // 在当前活动标签页显示消息
+                const activeTab = document.querySelector('.sub-tab-content.active');
+                if (activeTab) {
+                    if (activeTab.id === 'products-list') {
+                        showMessage('product-list-message', '产品已删除并保存到回收站', 'success');
+                    } else {
+                        showMessage('product-message', '产品已删除并保存到回收站', 'success');
+                    }
+                } else {
+                    showMessage('product-message', '产品已删除并保存到回收站', 'success');
+                }
+            }
+        }
+        
+        // 修改产品
+        function editProduct(productId) {
+            const products = JSON.parse(localStorage.getItem('products'));
+            const product = products.find(p => p.id === productId);
+            if (!product) {
+                showMessage('product-message', '产品不存在', 'error');
+                return;
+            }
+            
+            // 填充表单
+            document.getElementById('product-name').value = product.name;
+            document.getElementById('product-category').value = product.category || '';
+            document.getElementById('product-market').value = product.marketName || '';
+            document.getElementById('product-cost').value = product.cost;
+            document.getElementById('product-price').value = product.price;
+            document.getElementById('product-quantity').value = product.stock;
+            
+            // 生成并显示当前产品的条形码
+            const barcodeContainer = document.getElementById('barcode-images');
+            barcodeContainer.innerHTML = '';
+            createBarcodeImage(product.barcode, barcodeContainer);
+            document.getElementById('barcode-display').textContent = `生成的条形码：${product.barcode}`;
+            
+            // 清空当前的batchBarcodes，避免冲突
+            batchBarcodes = [];
+            
+            // 保存产品ID到表单，用于更新时使用
+            const form = document.getElementById('product-form');
+            if (!form.dataset.editingId) {
+                form.dataset.editingId = productId;
+            } else {
+                form.dataset.editingId = productId;
+            }
+            
+            showMessage('product-message', '产品信息已填充到表单，修改后点击"添加产品"按钮保存', 'success');
+        }
+        
+        // 查看大图
+        function viewPhoto(photoUrl) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.8);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+                cursor: pointer;
+            `;
+            
+            const img = document.createElement('img');
+            img.src = photoUrl;
+            img.style.maxWidth = '90%';
+            img.style.maxHeight = '90%';
+            img.style.border = '2px solid white';
+            img.style.borderRadius = '4px';
+            
+            modal.appendChild(img);
+            document.body.appendChild(modal);
+            
+            // 点击关闭
+            modal.addEventListener('click', () => {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        // 初始化回收站
+        function initRecycleBin() {
+            if (!localStorage.getItem('recycleBin')) {
+                localStorage.setItem('recycleBin', JSON.stringify([]));
+            }
+            // 清理过期数据（超过5天）
+            cleanupRecycleBin();
+        }
+        
+        // 清理过期回收站数据
+        function cleanupRecycleBin() {
+            const recycleBin = JSON.parse(localStorage.getItem('recycleBin'));
+            const fiveDaysAgo = new Date();
+            fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5);
+            
+            const filteredRecycleBin = recycleBin.filter(item => {
+                const deletedDate = new Date(item.deletedAt);
+                return deletedDate >= fiveDaysAgo;
+            });
+            
+            localStorage.setItem('recycleBin', JSON.stringify(filteredRecycleBin));
+        }
+        
+        // 一键清除所有产品
+        function clearAllProducts() {
+            if (!confirm('确定要清除所有产品吗？这些产品将被保存到回收站5天。')) {
+                return;
+            }
+            
+            const products = JSON.parse(localStorage.getItem('products'));
+            if (products.length === 0) {
+                showMessage('product-list-message', '产品列表为空', 'error');
+                return;
+            }
+            
+            // 获取当前回收站数据
+            const recycleBin = JSON.parse(localStorage.getItem('recycleBin'));
+            
+            // 为每个产品添加删除日期并添加到回收站
+            const productsToRecycle = products.map(product => ({
+                ...product,
+                deletedAt: new Date().toISOString()
+            }));
+            
+            // 添加到回收站
+            recycleBin.push(...productsToRecycle);
+            localStorage.setItem('recycleBin', JSON.stringify(recycleBin));
+            
+            // 清空产品列表
+            localStorage.setItem('products', JSON.stringify([]));
+            
+            // 更新产品列表显示
+            updateProductsList();
+            
+            // 显示成功消息
+            showMessage('product-list-message', `成功清除 ${products.length} 个产品，已保存到回收站`, 'success');
+            
+            // 清理过期回收站数据
+            cleanupRecycleBin();
+        }
+        
+        // 显示回收站
+        function showRecycleBin() {
+            // 清理过期回收站数据
+            cleanupRecycleBin();
+            
+            const recycleBin = JSON.parse(localStorage.getItem('recycleBin'));
+            const modal = document.getElementById('recycle-bin-modal');
+            const content = document.getElementById('recycle-bin-content');
+            
+            if (recycleBin.length === 0) {
+                content.innerHTML = '<p>回收站为空</p>';
+            } else {
+                // 按删除日期分组
+                const groupedByDate = {};
+                recycleBin.forEach(item => {
+                    const date = new Date(item.deletedAt).toLocaleDateString();
+                    if (!groupedByDate[date]) {
+                        groupedByDate[date] = [];
+                    }
+                    groupedByDate[date].push(item);
+                });
+                
+                // 生成HTML
+                let html = '<div style="margin-bottom: 20px;">';
+                html += '<button type="button" class="btn btn-danger" onclick="clearRecycleBin()">清空回收站</button>';
+                html += '</div>';
+                
+                // 遍历每个日期组
+                Object.keys(groupedByDate).forEach(date => {
+                    html += `<h4 style="margin: 20px 0 10px;">${date} (${groupedByDate[date].length}个产品)</h4>`;
+                    html += '<table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #ddd;">';
+                    html += `
+                        <thead>
+                            <tr style="background-color: #f5f5f5;">
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">名称</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">编码</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">成本</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">售价</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">库存</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                    `;
+                    
+                    groupedByDate[date].forEach(product => {
+                        html += `
+                            <tr>
+                                <td style="padding: 8px; border-bottom: 1px solid #ddd;">${product.name}</td>
+                                <td style="padding: 8px; border-bottom: 1px solid #ddd;">${product.barcode}</td>
+                                <td style="padding: 8px; border-bottom: 1px solid #ddd;">¥${product.cost.toFixed(2)}</td>
+                                <td style="padding: 8px; border-bottom: 1px solid #ddd;">¥${product.price.toFixed(2)}</td>
+                                <td style="padding: 8px; border-bottom: 1px solid #ddd;">${product.stock}</td>
+                                <td style="padding: 8px; border-bottom: 1px solid #ddd;">
+                                    <button type="button" class="btn btn-primary" onclick="restoreProduct(${product.id})" style="padding: 4px 8px; font-size: 12px; margin-right: 5px;">恢复</button>
+                                    <button type="button" class="btn btn-danger" onclick="permanentlyDeleteProduct(${product.id})" style="padding: 4px 8px; font-size: 12px;">清除</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += '</tbody></table>';
+                });
+                
+                content.innerHTML = html;
+            }
+            
+            // 显示模态框
+            modal.style.display = 'block';
+        }
+        
+        // 关闭回收站
+        function closeRecycleBin() {
+            const modal = document.getElementById('recycle-bin-modal');
+            modal.style.display = 'none';
+        }
+        
+        // 恢复产品
+        function restoreProduct(productId) {
+            const recycleBin = JSON.parse(localStorage.getItem('recycleBin'));
+            const productIndex = recycleBin.findIndex(item => item.id === productId);
+            
+            if (productIndex === -1) {
+                return;
+            }
+            
+            const product = recycleBin[productIndex];
+            
+            // 检查产品编码是否已存在
+            const products = JSON.parse(localStorage.getItem('products'));
+            if (products.some(p => p.barcode === product.barcode)) {
+                alert(`产品编码 ${product.barcode} 已存在，无法恢复`);
+                return;
+            }
+            
+            // 从回收站移除
+            recycleBin.splice(productIndex, 1);
+            localStorage.setItem('recycleBin', JSON.stringify(recycleBin));
+            
+            // 添加到产品列表
+            delete product.deletedAt; // 移除删除日期
+            products.push(product);
+            localStorage.setItem('products', JSON.stringify(products));
+            
+            // 更新产品列表显示
+            updateProductsList();
+            
+            // 重新显示回收站
+            showRecycleBin();
+            
+            // 显示成功消息
+            showMessage('product-list-message', '产品已恢复', 'success');
+        }
+        
+        // 从回收站永久删除单个产品
+        function permanentlyDeleteProduct(productId) {
+            if (!confirm('确定要永久删除这个产品吗？此操作不可恢复。')) {
+                return;
+            }
+            
+            let recycleBin = JSON.parse(localStorage.getItem('recycleBin'));
+            recycleBin = recycleBin.filter(item => item.id !== productId);
+            localStorage.setItem('recycleBin', JSON.stringify(recycleBin));
+            showRecycleBin();
+            showMessage('product-list-message', '产品已永久删除', 'success');
+        }
+        
+        // 清空回收站
+        function clearRecycleBin() {
+            if (!confirm('确定要清空回收站吗？此操作不可恢复。')) {
+                return;
+            }
+            
+            localStorage.setItem('recycleBin', JSON.stringify([]));
+            showRecycleBin();
+            showMessage('product-list-message', '回收站已清空', 'success');
+        }
+        
+
+        
+        // 处理销售
+        document.getElementById('sale-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const barcode = document.getElementById('sale-barcode').value;
+            const quantity = parseInt(document.getElementById('sale-quantity').value);
+            const marketName = document.getElementById('market-name').value;
+            
+            const products = JSON.parse(localStorage.getItem('products'));
+            const sales = JSON.parse(localStorage.getItem('sales'));
+            
+            // 查找产品
+            const productIndex = products.findIndex(p => p.barcode === barcode);
+            if (productIndex === -1) {
+                showMessage('sale-message', '产品不存在', 'error');
+                return;
+            }
+            
+            const product = products[productIndex];
+            
+            // 检查库存
+            if (product.stock < quantity) {
+                showMessage('sale-message', `库存不足，当前库存：${product.stock}`, 'error');
+                return;
+            }
+            
+            // 计算销售金额
+            const totalAmount = product.price * quantity;
+            const profit = (product.price - product.cost) * quantity;
+            
+            // 更新库存
+            products[productIndex].stock -= quantity;
+            localStorage.setItem('products', JSON.stringify(products));
+            
+            // 添加销售记录
+            const sale = {
+                id: Date.now(),
+                productId: product.id,
+                productName: product.name,
+                barcode: product.barcode,
+                quantity,
+                totalAmount,
+                profit,
+                marketName: marketName || '未指定',
+                saleTime: new Date().toISOString()
+            };
+            
+            sales.push(sale);
+            localStorage.setItem('sales', JSON.stringify(sales));
+            
+            showMessage('sale-message', `销售成功！\n产品：${product.name}\n数量：${quantity}\n总金额：¥${totalAmount.toFixed(2)}`, 'success');
+            
+            // 重置表单
+            document.getElementById('sale-barcode').value = '';
+            document.getElementById('sale-quantity').value = '1';
+            
+            updateProductsList();
+            updateSalesRecords();
+        });
+        
+        // 一键清空销售数据，保存到回收站
+        function clearSalesData() {
+            if (confirm('确定要清空当前所有销售数据吗？系统将把当前销售数据保存到回收站，最多保留最近三次清空记录。')) {
+                // 获取当前销售数据
+                const sales = JSON.parse(localStorage.getItem('sales'));
+                
+                // 如果没有销售数据，直接返回
+                if (sales.length === 0) {
+                    showMessage('sale-message', '当前没有销售数据', 'error');
+                    return;
+                }
+                
+                // 计算当前销售数据的统计信息
+                const totalRevenue = sales.reduce((sum, sale) => sum + sale.totalAmount, 0);
+                const totalProfit = sales.reduce((sum, sale) => sum + sale.profit, 0);
+                const totalSales = sales.length;
+                
+                // 获取历史保存的销售数据（回收站）
+                const salesRecycleBin = JSON.parse(localStorage.getItem('salesRecycleBin')) || [];
+                
+                // 将当前要保存的数据添加到回收站中
+                salesRecycleBin.unshift({
+                    id: Date.now(),
+                    clearTime: new Date().toISOString(),
+                    sales: sales,
+                    stats: {
+                        totalSales: totalSales,
+                        totalRevenue: totalRevenue,
+                        totalProfit: totalProfit
+                    }
+                });
+                
+                // 只保留最近3次清空的数据
+                if (salesRecycleBin.length > 3) {
+                    salesRecycleBin.pop();
+                }
+                
+                // 保存回收站数据
+                localStorage.setItem('salesRecycleBin', JSON.stringify(salesRecycleBin));
+                
+                // 完全清空当前销售数据
+                localStorage.setItem('sales', JSON.stringify([]));
+                
+                // 更新显示
+                updateReports();
+                updateSalesRecords();
+                
+                showMessage('sale-message', '销售数据已清空，数据已保存到回收站', 'success');
+            }
+        }
+        
+        // 更新报表
+        function updateReports() {
+            const products = JSON.parse(localStorage.getItem('products'));
+            const sales = JSON.parse(localStorage.getItem('sales'));
+            
+            // 更新统计数据
+            document.getElementById('total-products').textContent = products.length;
+            document.getElementById('total-sales').textContent = sales.length;
+            
+            const totalRevenue = sales.reduce((sum, sale) => sum + sale.totalAmount, 0);
+            const totalProfit = sales.reduce((sum, sale) => sum + sale.profit, 0);
+            
+            document.getElementById('total-revenue').textContent = `¥${totalRevenue.toFixed(2)}`;
+            document.getElementById('total-profit').textContent = `¥${totalProfit.toFixed(2)}`;
+            
+            // 更新销售报表
+            const tbody = document.getElementById('reports-body');
+            tbody.innerHTML = '';
+            
+            // 按产品和集市分组
+            const reportData = {};
+            
+            sales.forEach(sale => {
+                const key = `${sale.productId}-${sale.marketName}`;
+                if (!reportData[key]) {
+                    reportData[key] = {
+                        productName: sale.productName,
+                        barcode: sale.barcode,
+                        quantity: 0,
+                        revenue: 0,
+                        profit: 0,
+                        marketName: sale.marketName
+                    };
+                }
+                
+                reportData[key].quantity += sale.quantity;
+                reportData[key].revenue += sale.totalAmount;
+                reportData[key].profit += sale.profit;
+            });
+            
+            // 转换为数组并排序
+            const reportArray = Object.values(reportData).sort((a, b) => b.quantity - a.quantity);
+            
+            reportArray.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.productName}</td>
+                    <td>${item.barcode}</td>
+                    <td>${item.quantity}</td>
+                    <td>¥${item.revenue.toFixed(2)}</td>
+                    <td>¥${item.profit.toFixed(2)}</td>
+                    <td>${item.marketName}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // 导出数据为CSV
+        function exportToCSV(data, headers, filename) {
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + headers.join(",") + "\n" 
+                + data.map(row => row.join(",")).join("\n");
+            
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `${filename}_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // 导出产品数据
+        function exportProducts() {
+            const products = JSON.parse(localStorage.getItem('products'));
+            const headers = ['ID', '名称', '条码', '成本', '售价', '库存', '分类', '集市名称', '照片数量', '创建时间'];
+            const data = products.map(p => [
+                p.id,
+                p.name,
+                p.barcode,
+                p.cost,
+                p.price,
+                p.stock,
+                p.category || '',
+                p.marketName || '',
+                p.photos ? p.photos.length : 0,
+                new Date(p.createdAt).toLocaleString()
+            ]);
+            exportToCSV(data, headers, 'products');
+        }
+        
+        // 导出销售数据
+        function exportSales() {
+            const sales = JSON.parse(localStorage.getItem('sales'));
+            const headers = ['ID', '产品ID', '产品名称', '条码', '数量', '总金额', '利润', '集市名称', '销售时间'];
+            const data = sales.map(s => [
+                s.id,
+                s.productId,
+                s.productName,
+                s.barcode,
+                s.quantity,
+                s.totalAmount,
+                s.profit,
+                s.marketName,
+                new Date(s.saleTime).toLocaleString()
+            ]);
+            exportToCSV(data, headers, 'sales');
+        }
+        
+        // 导出销售报表
+        function exportReport() {
+            const sales = JSON.parse(localStorage.getItem('sales'));
+            const reportData = {};
+            
+            sales.forEach(sale => {
+                const key = `${sale.productId}-${sale.marketName}`;
+                if (!reportData[key]) {
+                    reportData[key] = {
+                        productName: sale.productName,
+                        barcode: sale.barcode,
+                        quantity: 0,
+                        revenue: 0,
+                        profit: 0,
+                        marketName: sale.marketName
+                    };
+                }
+                
+                reportData[key].quantity += sale.quantity;
+                reportData[key].revenue += sale.totalAmount;
+                reportData[key].profit += sale.profit;
+            });
+            
+            const headers = ['产品名称', '条码', '销售数量', '总收入', '总利润', '集市名称'];
+            const data = Object.values(reportData).map(item => [
+                item.productName,
+                item.barcode,
+                item.quantity,
+                item.revenue,
+                item.profit,
+                item.marketName
+            ]);
+            
+            exportToCSV(data, headers, 'sales_report');
+        }
+        
+        // 折扣规则相关功能
+        // 初始化折扣规则表单事件
+        function initDiscountForm() {
+            const discountForm = document.getElementById('discount-form');
+            if (discountForm) {
+                discountForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const quantity = parseInt(document.getElementById('discount-quantity').value);
+                    const rate = parseFloat(document.getElementById('discount-rate').value);
+                    const description = document.getElementById('discount-desc').value;
+                    
+                    if (isNaN(quantity) || quantity < 1) {
+                        showMessage('discount-message', '购买数量必须是大于0的整数', 'error');
+                        return;
+                    }
+                    
+                    if (isNaN(rate) || rate < 1 || rate > 100) {
+                        showMessage('discount-message', '折扣率必须是1-100之间的数字', 'error');
+                        return;
+                    }
+                    
+                    if (!description) {
+                        showMessage('discount-message', '活动描述不能为空', 'error');
+                        return;
+                    }
+                    
+                    // 获取现有折扣规则
+                    const discounts = JSON.parse(localStorage.getItem('discounts')) || [];
+                    
+                    // 检查是否已存在相同数量的折扣规则
+                    const existingIndex = discounts.findIndex(d => d.quantity === quantity);
+                    if (existingIndex >= 0) {
+                        // 更新现有规则
+                        discounts[existingIndex] = {
+                            ...discounts[existingIndex],
+                            rate: rate,
+                            description: description,
+                            updated_at: new Date().toISOString()
+                        };
+                        showMessage('discount-message', '折扣规则更新成功', 'success');
+                    } else {
+                        // 添加新规则
+                        discounts.push({
+                            id: Date.now(),
+                            quantity: quantity,
+                            rate: rate,
+                            description: description,
+                            created_at: new Date().toISOString(),
+                            updated_at: new Date().toISOString()
+                        });
+                        showMessage('discount-message', '折扣规则添加成功', 'success');
+                    }
+                    
+                    // 保存折扣规则
+                    localStorage.setItem('discounts', JSON.stringify(discounts));
+                    
+                    // 更新折扣规则列表
+                    updateDiscountsList();
+                    
+                    // 清空表单
+                    this.reset();
+                    
+                    // 更新销售前台的折扣显示
+                    displayDiscounts();
+                });
+            }
+        }
+        
+        // 更新折扣规则列表
+        function updateDiscountsList() {
+            const tbody = document.getElementById('discounts-body');
+            if (!tbody) return;
+            
+            const discounts = JSON.parse(localStorage.getItem('discounts')) || [];
+            
+            tbody.innerHTML = '';
+            
+            if (discounts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">暂无折扣规则</td></tr>';
+                return;
+            }
+            
+            // 按购买数量排序
+            discounts.sort((a, b) => a.quantity - b.quantity);
+            
+            discounts.forEach(discount => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${discount.id}</td>
+                    <td>${discount.quantity}</td>
+                    <td>${discount.rate}%</td>
+                    <td>${discount.description}</td>
+                    <td>${new Date(discount.created_at).toLocaleString()}</td>
+                    <td>
+                        <button type="button" class="btn btn-danger" onclick="deleteDiscount(${discount.id})" style="padding: 5px 10px; font-size: 12px;">删除</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // 删除折扣规则
+        function deleteDiscount(discountId) {
+            const discounts = JSON.parse(localStorage.getItem('discounts')) || [];
+            const updatedDiscounts = discounts.filter(d => d.id !== discountId);
+            localStorage.setItem('discounts', JSON.stringify(updatedDiscounts));
+            updateDiscountsList();
+            showMessage('discount-message', '折扣规则删除成功', 'success');
+            
+            // 更新销售前台的折扣显示
+            displayDiscounts();
+        }
+        
+        // 在销售前台显示折扣活动内容
+        function displayDiscounts() {
+            const discounts = JSON.parse(localStorage.getItem('discounts')) || [];
+            if (discounts.length === 0) return;
+            
+            // 按购买数量排序
+            discounts.sort((a, b) => a.quantity - b.quantity);
+            
+            // 创建折扣活动显示区域
+            const salesFront = document.getElementById('sales-front');
+            if (!salesFront) return;
+            
+            let discountDisplay = salesFront.querySelector('.discount-display');
+            
+            if (!discountDisplay) {
+                discountDisplay = document.createElement('div');
+                discountDisplay.className = 'discount-display';
+                discountDisplay.style.cssText = `
+                    background: #fff3cd;
+                    color: #856404;
+                    border: 1px solid #ffeeba;
+                    border-radius: 4px;
+                    padding: 15px;
+                    margin-bottom: 20px;
+                    text-align: center;
+                `;
+                // 插入到销售前台的顶部
+                const messageDiv = document.getElementById('sales-front-message');
+                salesFront.insertBefore(discountDisplay, messageDiv.nextSibling);
+            }
+            
+            // 生成折扣活动内容
+            let html = '<h4 style="margin-bottom: 10px;">🎉 促销活动</h4>';
+            html += '<ul style="list-style: none; padding: 0; margin: 0;">';
+            discounts.forEach(discount => {
+                html += `<li style="margin: 5px 0;">🛒 购买${discount.quantity}件商品，享受${discount.rate}%折扣：${discount.description}</li>`;
+            });
+            html += '</ul>';
+            
+            discountDisplay.innerHTML = html;
+        }
+        
+        // 计算折扣价格
+        function calculateDiscountedPrice(price, quantity) {
+            const discounts = JSON.parse(localStorage.getItem('discounts')) || [];
+            // 按购买数量降序排序，找到适用的最高折扣
+            const applicableDiscount = discounts
+                .filter(d => d.quantity <= quantity)
+                .sort((a, b) => b.quantity - a.quantity)[0];
+            
+            if (applicableDiscount) {
+                return price * (applicableDiscount.rate / 100);
+            }
+            return price;
+        }
+        
+        // 初始化
+        function initApp() {
+            initRecycleBin();
+            updateProductsList();
+            updateReports();
+            generateBarcode();
+            
+            // 初始化折扣相关功能
+            initDiscountForm();
+            updateDiscountsList();
+            displayDiscounts();
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
